@@ -1,5 +1,8 @@
 #include <iostream>
 #include <string>
+#include <stdexcept>
+#include <vector>
+#include <algorithm>
 using namespace std;
 
 // Struct untuk lagu, digunakan di semua struktur data
@@ -37,7 +40,6 @@ struct StackNode {
 
 // Namespace
 namespace MusicPlayer {
-
     // GLobal pointers untuk tiap struktur data
     Song* libraryHead = nullptr; // Single Linked List head
     Song* playlistHead = nullptr; // Double Linked List head
@@ -126,8 +128,22 @@ namespace MusicPlayer {
 
     // Single Linked List: Library
     // Default argument: rating default = 3
-    void addToLibrary(const string& title, const string& artist,
-                      const string& genre, int duration, int rating = 3) {
+    void addToLibrary(const string& title, const string& artist, const string& genre, int duration, int rating = 3) {
+        if (title.empty())
+            throw "Judul tidak boleh kosong.";
+        
+        if (artist.empty())
+            throw "Artis tidak boleh kosong.";
+
+        if (genre.empty())
+            throw "Genre tidak boleh kosong.";
+
+        if (duration <= 0)
+            throw "Durasi harus lebih dari 0 detik.";
+
+        if (rating < 1 || rating > 5)
+            throw "Rating harus antara 1 dan 5.";
+
         Song* newSong = new Song();
         newSong->id = songIdCounter++;
         newSong->title = title;
@@ -451,6 +467,66 @@ namespace MusicPlayer {
         }
     }
 
+    void AnalisisSTL() {
+        vector<Song*> songs;
+
+        Song* current = libraryHead;
+
+        while(current != nullptr) {
+            songs.push_back(current);
+            current = current->next;
+        }
+
+        if(songs.empty()) {
+            cout << "\nLibrary kosong!\n";
+            return;
+        }
+
+        cout << "\n===== STL ANALYSIS =====\n";
+
+        // Sort: urutkan lagu berdasarkan rating tertinggi
+        sort(
+            songs.begin(),
+            songs.end(),
+            [](Song* a, Song* b) {
+                return a->rating > b->rating;
+            }
+        );
+
+        cout << "\nTop Songs By Rating:\n";
+
+        // Iterator: tampilkan lagu setelah diurutkan
+        for(auto it = songs.begin();
+            it != songs.end();
+            ++it) {
+            cout << (*it)->title << " | Rating: " << (*it)->rating << endl;
+        }
+
+        // Find_if: cari lagu pertama dengan rating 5
+        auto found = find_if(
+            songs.begin(),
+            songs.end(),
+            [](Song* s) {
+                return s->rating == 5;
+            }
+        );
+
+        if(found != songs.end()) {
+            cout << "\nLagu rating 5 pertama: " << (*found)->title << endl;
+        }
+
+        // Count_if: hitung berapa banyak lagu dengan rating >= 4
+        int highRated = count_if(
+            songs.begin(),
+            songs.end(),
+            [](Song* s) {
+                return s->rating >= 4;
+            }
+        );
+
+        cout << "Jumlah lagu rating >= 4 : " << highRated << endl;
+    }
+
 } // end namespace MusicPlayer
 
 // Helper function untuk input string 
@@ -491,6 +567,7 @@ int main() {
         cout << "10. Aktifkan repeat mode + putar next (Circular)" << endl;
         cout << "11. Tampilkan riwayat putar (Stack)" << endl;
         cout << "12. Hapus lagu dari riwayat (Pop Stack)" << endl;
+        cout << "13. Analisis" << endl;
         cout << " 0. Exit" << endl;
         cout << "Pilih: "; cin >> choice;
 
@@ -505,7 +582,11 @@ int main() {
                 int dur, rat;
                 cout << "Durasi (detik): "; cin >> dur;
                 cout << "Rating (1-5)  : "; cin >> rat;
-                MusicPlayer::addToLibrary(title, artist, genre, dur, rat);
+                try {
+                    MusicPlayer::addToLibrary(title, artist, genre, dur, rat);
+                } catch (const char* pesan) {
+                    cerr << "Error: " << pesan << endl;
+                }
                 break;
             }
 
@@ -620,6 +701,10 @@ int main() {
                 // int id; cout << "ID lagu yang dihapus: "; cin >> id;
                 // MusicPlayer::deleteFromPlaylist(id);
                 // break;
+
+            case 13:
+                MusicPlayer::AnalisisSTL();
+                break;
 
             case 0:
                 cout << "Sampai jumpa!" << endl;
